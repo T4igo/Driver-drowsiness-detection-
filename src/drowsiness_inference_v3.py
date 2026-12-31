@@ -32,8 +32,14 @@ import torch.nn as nn
 # ─────────────────────────────────────────────────────────────────────────────
 # CONFIG
 # ─────────────────────────────────────────────────────────────────────────────
-MODEL_PATH  = "drowsiness_model.pth"
-CONFIG_PATH = "model_config.json"
+ROOT = Path(__file__).resolve().parents[1]
+MODEL_PATH = ROOT / "models" / "drowsiness_model.pth"
+CONFIG_PATH = ROOT / "models" / "model_config.json"
+
+if __package__:
+    from .eye_geometry import eye_aspect_ratio as calculate_ear
+else:
+    from eye_geometry import eye_aspect_ratio as calculate_ear
 
 ALERT_SECONDS = 1.5   # seconds of drowsiness before alarm triggers
 
@@ -106,19 +112,9 @@ def make_transform(config):
 # Closed eye EAR ≈ 0.15-0.20
 # ─────────────────────────────────────────────────────────────────────────────
 def eye_aspect_ratio(landmarks, eye_indices, img_w, img_h):
-    pts = []
-    for idx in eye_indices:
-        lm = landmarks[idx]
-        pts.append((lm.x * img_w, lm.y * img_h))
-
-    # Vertical distances
-    A = np.linalg.norm(np.array(pts[1]) - np.array(pts[5]))
-    B = np.linalg.norm(np.array(pts[2]) - np.array(pts[4]))
-    # Horizontal distance
-    C = np.linalg.norm(np.array(pts[0]) - np.array(pts[3]))
-
-    ear = (A + B) / (2.0 * C + 1e-6)
-    return ear
+    points = [(landmarks[i].x * img_w, landmarks[i].y * img_h)
+              for i in eye_indices]
+    return calculate_ear(points)
 
 
 def draw_eye_landmarks(frame, landmarks, eye_indices, img_w, img_h, color):

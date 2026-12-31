@@ -1,154 +1,77 @@
-# 🚗 Driver Drowsiness Detection System
+# Driver Drowsiness Detection
 
-![Python](https://img.shields.io/badge/Python-3.x-blue)
-![OpenCV](https://img.shields.io/badge/OpenCV-Enabled-green)
-![Status](https://img.shields.io/badge/Status-Completed-brightgreen)
-![License](https://img.shields.io/badge/License-MIT-yellow)
+A real-time, computer-vision prototype that estimates eye closure from facial landmarks and optionally combines it with a two-class EfficientNet-B0 image classifier.
 
-A professional, real-time dual-mode driver drowsiness detection system designed to prevent accidents by monitoring driver alertness.
+[Browser demo](https://t4igo.github.io/Driver-drowsiness-detection-/) · [Model configuration](models/model_config.json) · [MIT license](LICENSE)
 
-This project utilizes a custom-trained **EfficientNet-B0** model for image-based drowsiness classification, paired with **MediaPipe FaceMesh** for precise Eye Aspect Ratio (EAR) calculations.
+## Architecture
 
----
-
-## 🌐 Live Demo
-
-👉 https://t4igo.github.io/Driver-drowsiness-detection-/
-
----
-
-## 🔥 Features
-
-* **Dual-Mode Detection**: Combines Deep Learning (EfficientNet-B0) and facial landmark geometry (EAR) for robust performance.
-* **Auto-Calibration**: Automatically measures your personal baseline "open eye" state for highly accurate thresholds.
-* **Car Dashboard GUI**: Premium OpenCV-based dashboard with real-time stats and alerts (`src/drowsiness_demo.py`).
-* **Web Interface**: Lightweight browser-based version using MediaPipe (`index.html`).
-* **Audio Alerts**: Triggers visual + sound alerts when drowsiness is detected.
-
----
-
-## 🛠 Installation
-
-```bash
-git clone https://github.com/T4igo/Driver-drowsiness-detection.git
-cd Driver-drowsiness-detection
+```mermaid
+flowchart LR
+  A[Camera frame] --> B[MediaPipe FaceMesh]
+  B --> C[Eye aspect ratio]
+  C --> D[Personal calibration and time threshold]
+  A --> E[Optional EfficientNet-B0]
+  E --> D
+  D --> F[Visual and audio alert]
 ```
 
+The browser demo uses MediaPipe and geometric eye measurements only. The desktop implementations can additionally use the trained classifier if its checkpoint is available.
+
+## Installation
+
+Use Python 3.10 or 3.11 with a working webcam.
+
 ```bash
+git clone https://github.com/T4igo/Driver-drowsiness-detection-.git
+cd Driver-drowsiness-detection-
 python -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
+source .venv/bin/activate
+# Windows: .venv\Scripts\activate
+python -m pip install -r requirements.txt
 ```
 
-```bash
-pip install -r requirements.txt
-```
-
----
-
-## 🚀 Usage
-
-### 1. Professional Dashboard (Python)
+## Run
 
 ```bash
 python src/drowsiness_demo.py
+python src/drowsiness_inference_v3.py --source 0 --ear_threshold 0.22 --alert 1.5
 ```
 
-**Flags:**
+Use `--source 1` for another camera, `--model_threshold 0.40` to adjust the image classifier, and `--no_calibration` to skip calibration.
 
-* `--source 1` : Use different webcam
-* `--model_threshold 0.40` : Adjust sensitivity
-* `--no_calibration` : Skip calibration
+For dual-mode inference, place your compatible trained checkpoint at `models/drowsiness_model.pth`. The checkpoint is not included. Both scripts use EAR-only mode without it. The model configuration defines the expected input size and class order.
 
----
+## Evaluation artifacts
 
-### 2. Inference Script
+The repository contains existing experiment plots. The model configuration records a best validation F1 of 0.8858. These artifacts are **not independently reproducible from this repository yet**: the training script, dataset splits and checkpoint are not included.
+
+| Confusion matrix | Training curves |
+| --- | --- |
+| ![Confusion matrix](outputs/confusion_matrix.png) | ![Training curves](outputs/training_curves.png) |
+
+[Grad-CAM visualization](outputs/gradcam.png)
+
+## Tests
 
 ```bash
-python src/drowsiness_inference.py
+python -m unittest discover -s tests -v
 ```
 
-**Flags:**
+The tests verify the geometric EAR calculation without requiring a camera or trained checkpoint.
 
-* `--ear_threshold 0.22`
-* `--alert 1.5`
+## Repository layout
 
----
+- `src/`: desktop dashboard, inference and shared geometry.
+- `models/`: inference configuration and checkpoint location.
+- `outputs/`: existing experiment plots.
+- `tests/`: geometric unit tests.
+- `index.html`: browser-based demo.
 
-### 3. Web Application (Live Demo)
+## Limitations
 
-No setup required — runs directly in browser:
+Lighting, occlusions, camera placement and individual eye geometry can affect performance. This is an engineering prototype, not a certified driver-monitoring or safety system. It must not be relied on to prevent accidents.
 
-👉 https://t4igo.github.io/Driver-drowsiness-detection/
+## License
 
----
-
-## 📊 Results
-
-### Confusion Matrix
-
-![Confusion Matrix](outputs/confusion_matrix.png)
-
-### Grad-CAM Visualization
-
-![GradCAM](outputs/gradcam.png)
-
-### Training Curves
-
-![Training](outputs/training_curves.png)
-
----
-
-## 🧠 How it Works
-
-1. **Eye Aspect Ratio (EAR)**
-   Uses MediaPipe facial landmarks to compute eye openness.
-
-2. **EfficientNet-B0 Model**
-   Face region is extracted and passed through a trained deep learning model.
-
-3. **Decision Logic**
-   Combines EAR + model predictions over time to detect sustained drowsiness.
-
-4. **Alert System**
-   Triggers audio and visual alerts when thresholds are exceeded.
-
----
-
-## 📁 Project Structure
-
-```
-Driver-Drowsiness-Detection/
-│
-├── src/
-│   ├── drowsiness_demo.py
-│   ├── drowsiness_inference.py
-│   └── drowsiness_web.html
-│
-├── models/
-│   └── model_config.json
-│
-├── outputs/
-│   ├── confusion_matrix.png
-│   ├── gradcam.png
-│   └── training_curves.png
-│
-├── index.html
-├── requirements.txt
-├── README.md
-└── LICENSE
-```
-
----
-
-## 🎯 Future Improvements
-
-* Mobile app integration
-* Edge deployment (Raspberry Pi)
-* Larger dataset for improved accuracy
-* Cloud-based monitoring
-
----
-
-## 📜 License
-
-This project is licensed under the MIT License.
+MIT. See [LICENSE](LICENSE).

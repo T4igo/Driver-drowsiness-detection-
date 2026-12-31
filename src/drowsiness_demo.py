@@ -21,8 +21,14 @@ from torchvision import transforms
 import timm, torch.nn as nn
 
 # ── paths ─────────────────────────────────────────────────────────────────────
-MODEL_PATH  = "drowsiness_model.pth"
-CONFIG_PATH = "model_config.json"
+ROOT = Path(__file__).resolve().parents[1]
+MODEL_PATH = ROOT / "models" / "drowsiness_model.pth"
+CONFIG_PATH = ROOT / "models" / "model_config.json"
+
+if __package__:
+    from .eye_geometry import eye_aspect_ratio as calculate_ear
+else:
+    from eye_geometry import eye_aspect_ratio as calculate_ear
 
 # ── MediaPipe eye landmark indices ────────────────────────────────────────────
 LEFT_EYE  = [362, 385, 387, 263, 373, 380]
@@ -128,6 +134,7 @@ def build_model(n):
 
 def load_model(path, cfg, dev):
     if not Path(path).exists():
+        print(f"Checkpoint not found: {path}. Running EAR-only mode.")
         return None
     m = build_model(cfg["num_classes"])
     m.load_state_dict(torch.load(path, map_location=dev))
@@ -154,11 +161,8 @@ def model_predict(crop, model, tfm, dev, classes):
 # EAR
 # ─────────────────────────────────────────────────────────────────────────────
 def ear(lms, idx, w, h):
-    pts = [(lms[i].x*w, lms[i].y*h) for i in idx]
-    A = np.linalg.norm(np.array(pts[1])-np.array(pts[5]))
-    B = np.linalg.norm(np.array(pts[2])-np.array(pts[4]))
-    C = np.linalg.norm(np.array(pts[0])-np.array(pts[3]))
-    return (A+B)/(2*C+1e-6)
+    return calculate_ear([(lms[i].x * w, lms[i].y * h) for i in idx])
+
 
 # ─────────────────────────────────────────────────────────────────────────────
 # DRAWING HELPERS
